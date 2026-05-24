@@ -1,0 +1,1630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent Rental Listing Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root {
+  --primary: #1a2b8c;
+  --primary-dark: #0f1a5e;
+  --primary-light: #2d3fa8;
+  --accent: #1a2b8c;
+  --bg: #ffffff;
+  --bg-light: #f8f9fc;
+  --bg-card: #ffffff;
+  --text: #1a1a2e;
+  --text-light: #6b7280;
+  --text-muted: #9ca3af;
+  --border: #e5e7eb;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
+  --shadow: 0 4px 12px rgba(0,0,0,0.1);
+  --shadow-lg: 0 10px 40px rgba(0,0,0,0.12);
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+body { font-family:'Inter',sans-serif; color:var(--text); background:var(--bg); line-height:1.6; }
+
+/* Header */
+.header {
+  position:fixed; top:0; left:0; right:0; z-index:1000;
+  background:rgba(255,255,255,0.97); backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  transition:box-shadow 0.3s;
+}
+.header.scrolled { box-shadow:var(--shadow); }
+.header-inner {
+  max-width:1320px; margin:0 auto; padding:0 24px;
+  display:flex; align-items:center; justify-content:space-between; height:70px;
+}
+.logo { display:flex; align-items:center; text-decoration:none; }
+.logo img { height:36px; }
+.nav-links { display:flex; gap:8px; list-style:none; }
+.nav-links a {
+  text-decoration:none; color:var(--text); font-weight:500; font-size:15px;
+  padding:8px 16px; border-radius:var(--radius-sm); transition:all 0.2s;
+}
+.nav-links a:hover { background:var(--bg-light); color:var(--primary); }
+.nav-links .dropdown { position:relative; }
+.nav-links .dropdown-menu {
+  display:none; position:absolute; top:100%; left:0; background:white;
+  border-radius:var(--radius); box-shadow:var(--shadow-lg); min-width:200px;
+  padding:8px 0; z-index:100;
+}
+.nav-links .dropdown:hover .dropdown-menu { display:block; }
+.dropdown-menu a { display:block; padding:10px 20px; font-size:14px; }
+.header-actions { display:flex; align-items:center; gap:12px; }
+.btn-saved {
+  display:flex; align-items:center; gap:6px; background:none; border:none;
+  font-size:14px; color:var(--text); cursor:pointer; padding:8px 12px;
+  border-radius:var(--radius-sm); transition:0.2s;
+}
+.btn-saved:hover { background:var(--bg-light); }
+.btn-login {
+  padding:10px 24px; border:2px solid var(--border); background:white;
+  border-radius:var(--radius-sm); font-weight:600; font-size:14px;
+  cursor:pointer; transition:0.2s; color:var(--text);
+}
+.btn-login:hover { border-color:var(--primary); color:var(--primary); }
+.btn-signup {
+  padding:10px 24px; background:var(--primary); color:white; border:none;
+  border-radius:var(--radius-sm); font-weight:600; font-size:14px;
+  cursor:pointer; transition:0.2s;
+}
+.btn-signup:hover { background:var(--primary-dark); transform:translateY(-1px); }
+.mobile-toggle {
+  display:none; background:none; border:none; font-size:24px; cursor:pointer;
+}
+
+/* Hero */
+.hero {
+  position:relative; min-height:540px; overflow:hidden;
+  margin-top:70px; display:flex; align-items:center;
+  background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0.1) 0%),
+              url('https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=1600&q=80') center/cover no-repeat;
+}
+.hero::before {
+  content:''; position:absolute; inset:0;
+  background: linear-gradient(to right, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.7) 50%, rgba(255,255,255,0.2) 100%);
+}
+.hero-content {
+  position:relative; z-index:2; max-width:1320px; margin:0 auto; padding:60px 24px 120px;
+  width:100%;
+}
+.hero h1 {
+  font-size:clamp(36px,5vw,64px); font-weight:900; line-height:1.1;
+  margin-bottom:16px; color:var(--text);
+}
+.hero h1 span { color:var(--primary); }
+.hero p {
+  font-size:clamp(16px,2vw,20px); color:var(--text-light); max-width:500px;
+  margin-bottom:24px; line-height:1.5;
+}
+
+/* Search Box */
+.search-box {
+  position:relative; z-index:10; max-width:1100px;
+  margin:-80px auto 0; background:white; border-radius:var(--radius);
+  box-shadow:var(--shadow-lg); overflow:hidden;
+}
+.search-tabs { display:flex; border-bottom:1px solid var(--border); }
+.search-tab {
+  padding:16px 28px; font-weight:600; font-size:15px; cursor:pointer;
+  border:none; background:none; color:var(--text-light); position:relative;
+  transition:0.2s;
+}
+.search-tab.active { color:var(--primary); }
+.search-tab.active::after {
+  content:''; position:absolute; bottom:0; left:0; right:0;
+  height:3px; background:var(--primary); border-radius:3px 3px 0 0;
+}
+.search-form { padding:24px 28px; }
+.search-form-row { display:flex; gap:16px; align-items:end; flex-wrap:wrap; }
+.form-group { flex:1; min-width:150px; }
+.form-group label { display:block; font-size:13px; font-weight:500; color:var(--text-light); margin-bottom:6px; }
+.form-group select, .form-group input {
+  width:100%; padding:12px 16px; border:1.5px solid var(--border);
+  border-radius:var(--radius-sm); font-size:14px; font-family:inherit;
+  background:white; color:var(--text); transition:0.2s; appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 12px center;
+}
+.form-group input {
+  background-image:none;
+}
+.form-group select:focus, .form-group input:focus {
+  outline:none; border-color:var(--primary); box-shadow:0 0 0 3px rgba(26,43,140,0.1);
+}
+.btn-search {
+  display:flex; align-items:center; gap:8px; padding:12px 32px;
+  background:var(--primary); color:white; border:none; border-radius:var(--radius-sm);
+  font-size:15px; font-weight:600; cursor:pointer; transition:0.3s;
+  white-space:nowrap;
+}
+.btn-search:hover { background:var(--primary-dark); transform:translateY(-1px); box-shadow:var(--shadow); }
+
+/* Section styles */
+.section { padding:60px 24px; max-width:1320px; margin:0 auto; }
+.section-title { font-size:28px; font-weight:800; margin-bottom:32px; }
+.section-subtitle { color:var(--text-light); font-size:16px; margin-top:-24px; margin-bottom:32px; }
+
+/* Categories */
+.categories-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:20px; }
+.category-card {
+  display:flex; align-items:center; gap:16px; padding:24px;
+  background:white; border:1.5px solid var(--border); border-radius:var(--radius);
+  transition:0.3s; cursor:pointer; text-decoration:none; color:inherit;
+}
+.category-card:hover { border-color:var(--primary); box-shadow:var(--shadow); transform:translateY(-2px); }
+.category-icon {
+  width:60px; height:60px; border-radius:50%; display:flex; align-items:center;
+  justify-content:center; font-size:24px; flex-shrink:0;
+}
+.category-icon.residential { background:#eef2ff; color:var(--primary); }
+.category-icon.commercial { background:#f0fdf4; color:#16a34a; }
+.category-icon.industrial { background:#fdf4ff; color:#a855f7; }
+.category-icon.retail { background:#fff7ed; color:#ea580c; }
+.category-icon.rural { background:#ecfdf5; color:#059669; }
+.category-info h3 { font-size:16px; font-weight:700; margin-bottom:2px; }
+.category-info p { font-size:13px; color:var(--text-light); margin-bottom:4px; }
+.category-info .count { font-size:13px; color:var(--primary); font-weight:600; display:flex; align-items:center; gap:6px; }
+
+/* Popular Searches */
+.popular-tags { display:flex; flex-wrap:wrap; gap:12px; }
+.popular-tag {
+  display:flex; align-items:center; gap:8px; padding:10px 20px;
+  border:1.5px solid var(--border); border-radius:50px; font-size:14px;
+  color:var(--text); text-decoration:none; transition:0.2s; background:white;
+  cursor:pointer;
+}
+.popular-tag:hover { border-color:var(--primary); color:var(--primary); background:var(--bg-light); }
+
+/* Featured Listings */
+.listings-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:24px; }
+.listing-card {
+  background:white; border-radius:var(--radius); overflow:hidden;
+  border:1px solid var(--border); transition:0.3s; cursor:pointer;
+}
+.listing-card:hover { box-shadow:var(--shadow-lg); transform:translateY(-4px); }
+.listing-img {
+  position:relative; height:220px; overflow:hidden;
+}
+.listing-img img { width:100%; height:100%; object-fit:cover; transition:0.5s; }
+.listing-card:hover .listing-img img { transform:scale(1.05); }
+.listing-badge {
+  position:absolute; top:12px; left:12px; padding:4px 12px;
+  background:var(--primary); color:white; font-size:12px; font-weight:600;
+  border-radius:20px;
+}
+.listing-featured { background:var(--warning) !important; color:var(--text) !important; }
+.listing-actions-overlay {
+  position:absolute; top:12px; right:12px; display:flex; gap:8px;
+}
+.listing-action-btn {
+  width:36px; height:36px; border-radius:50%; background:rgba(255,255,255,0.9);
+  border:none; cursor:pointer; display:flex; align-items:center; justify-content:center;
+  font-size:16px; color:var(--text); transition:0.2s; backdrop-filter:blur(4px);
+}
+.listing-action-btn:hover { background:white; color:var(--danger); }
+.listing-action-btn.liked { color:var(--danger); }
+.listing-gallery-dots {
+  position:absolute; bottom:12px; left:50%; transform:translateX(-50%);
+  display:flex; gap:6px;
+}
+.listing-gallery-dot {
+  width:8px; height:8px; border-radius:50%; background:rgba(255,255,255,0.5);
+  border:none; cursor:pointer; transition:0.2s;
+}
+.listing-gallery-dot.active { background:white; width:20px; border-radius:4px; }
+.listing-body { padding:20px; }
+.listing-price { font-size:22px; font-weight:800; color:var(--primary); margin-bottom:4px; }
+.listing-price span { font-size:14px; font-weight:400; color:var(--text-light); }
+.listing-address { font-size:14px; color:var(--text-light); margin-bottom:12px; display:flex; align-items:center; gap:6px; }
+.listing-features { display:flex; gap:16px; padding-top:12px; border-top:1px solid var(--border); }
+.listing-feature { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--text-light); }
+.listing-feature i { color:var(--primary); }
+.listing-agent {
+  display:flex; align-items:center; gap:10px; padding-top:12px; margin-top:12px;
+  border-top:1px solid var(--border);
+}
+.listing-agent img { width:32px; height:32px; border-radius:50%; object-fit:cover; }
+.listing-agent-name { font-size:13px; font-weight:600; }
+.listing-agent-company { font-size:12px; color:var(--text-light); }
+
+/* Virtual Tour Indicator */
+.virtual-tour-badge {
+  position:absolute; bottom:12px; left:12px; display:flex; align-items:center;
+  gap:6px; padding:6px 12px; background:rgba(0,0,0,0.7); color:white;
+  font-size:12px; font-weight:600; border-radius:20px; backdrop-filter:blur(4px);
+}
+
+/* Features Section */
+.features-section { background:var(--bg-light); }
+.features-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:24px; }
+.feature-card {
+  display:flex; align-items:flex-start; gap:16px; padding:24px;
+  background:white; border-radius:var(--radius); transition:0.3s;
+}
+.feature-card:hover { box-shadow:var(--shadow); }
+.feature-icon {
+  width:52px; height:52px; border-radius:50%; display:flex; align-items:center;
+  justify-content:center; font-size:20px; flex-shrink:0;
+}
+.feature-icon.search { background:#eef2ff; color:var(--primary); }
+.feature-icon.verified { background:#ecfdf5; color:var(--success); }
+.feature-icon.save { background:#fef2f2; color:var(--danger); }
+.feature-icon.apply { background:#fff7ed; color:var(--warning); }
+.feature-info h3 { font-size:16px; font-weight:700; margin-bottom:4px; }
+.feature-info p { font-size:14px; color:var(--text-light); }
+
+/* Map Section */
+.map-section { background:var(--bg-light); }
+.map-container-wrapper {
+  display:grid; grid-template-columns:1fr 400px; gap:24px; min-height:500px;
+}
+#map { width:100%; height:500px; border-radius:var(--radius); }
+.map-sidebar {
+  max-height:500px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;
+}
+.map-listing {
+  display:flex; gap:12px; padding:12px; background:white; border-radius:var(--radius-sm);
+  border:1.5px solid var(--border); cursor:pointer; transition:0.2s;
+}
+.map-listing:hover { border-color:var(--primary); }
+.map-listing img { width:100px; height:80px; object-fit:cover; border-radius:6px; flex-shrink:0; }
+.map-listing-info h4 { font-size:14px; font-weight:700; margin-bottom:2px; }
+.map-listing-info p { font-size:12px; color:var(--text-light); }
+.map-listing-price { font-size:15px; font-weight:700; color:var(--primary); margin-top:4px; }
+
+/* Agent Section */
+.agents-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:24px; }
+.agent-card {
+  text-align:center; padding:32px 24px; background:white; border-radius:var(--radius);
+  border:1px solid var(--border); transition:0.3s;
+}
+.agent-card:hover { box-shadow:var(--shadow-lg); transform:translateY(-4px); }
+.agent-card img {
+  width:80px; height:80px; border-radius:50%; object-fit:cover; margin-bottom:16px;
+  border:3px solid var(--bg-light);
+}
+.agent-card h3 { font-size:17px; font-weight:700; margin-bottom:4px; }
+.agent-card .company { font-size:13px; color:var(--primary); font-weight:600; margin-bottom:8px; }
+.agent-card .stats { display:flex; justify-content:center; gap:24px; font-size:13px; color:var(--text-light); }
+.agent-card .stats span { font-weight:700; color:var(--text); }
+.agent-card .btn-contact-agent {
+  margin-top:16px; padding:10px 24px; background:var(--bg-light); color:var(--primary);
+  border:none; border-radius:var(--radius-sm); font-weight:600; font-size:14px;
+  cursor:pointer; transition:0.2s;
+}
+.agent-card .btn-contact-agent:hover { background:var(--primary); color:white; }
+
+/* Stats Banner */
+.stats-banner {
+  background:var(--primary); color:white; padding:48px 24px;
+}
+.stats-banner-inner {
+  max-width:1320px; margin:0 auto;
+  display:grid; grid-template-columns:repeat(4,1fr); gap:32px; text-align:center;
+}
+.stat-item h3 { font-size:36px; font-weight:900; margin-bottom:4px; }
+.stat-item p { font-size:14px; opacity:0.8; }
+
+/* Testimonials */
+.testimonials-slider { position:relative; overflow:hidden; }
+.testimonials-track { display:flex; transition:transform 0.5s ease; }
+.testimonial-card {
+  min-width:100%; padding:40px; background:white; border-radius:var(--radius);
+  border:1px solid var(--border); text-align:center;
+}
+.testimonial-card .stars { color:var(--warning); font-size:18px; margin-bottom:16px; }
+.testimonial-card blockquote { font-size:18px; color:var(--text); line-height:1.7; margin-bottom:20px; font-style:italic; max-width:700px; margin-left:auto; margin-right:auto; }
+.testimonial-card .author { display:flex; align-items:center; justify-content:center; gap:12px; }
+.testimonial-card .author img { width:48px; height:48px; border-radius:50%; object-fit:cover; }
+.testimonial-card .author-name { font-weight:700; font-size:15px; }
+.testimonial-card .author-role { font-size:13px; color:var(--text-light); }
+.testimonial-nav { display:flex; justify-content:center; gap:12px; margin-top:24px; }
+.testimonial-dot {
+  width:10px; height:10px; border-radius:50%; background:var(--border);
+  border:none; cursor:pointer; transition:0.2s;
+}
+.testimonial-dot.active { background:var(--primary); width:28px; border-radius:5px; }
+
+/* Contact Section */
+.contact-section { background:var(--bg-light); }
+.contact-grid { display:grid; grid-template-columns:1fr 1fr; gap:48px; }
+.contact-info h2 { font-size:32px; font-weight:800; margin-bottom:16px; }
+.contact-info > p { color:var(--text-light); margin-bottom:32px; font-size:16px; }
+.contact-details { display:flex; flex-direction:column; gap:20px; }
+.contact-detail { display:flex; align-items:center; gap:16px; }
+.contact-detail-icon {
+  width:48px; height:48px; border-radius:50%; background:var(--primary);
+  color:white; display:flex; align-items:center; justify-content:center;
+  font-size:18px; flex-shrink:0;
+}
+.contact-detail h4 { font-size:15px; font-weight:700; margin-bottom:2px; }
+.contact-detail p { font-size:14px; color:var(--text-light); }
+.contact-form {
+  background:white; padding:36px; border-radius:var(--radius); box-shadow:var(--shadow);
+}
+.contact-form h3 { font-size:22px; font-weight:700; margin-bottom:24px; }
+.contact-form-row { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; }
+.contact-form .form-field { margin-bottom:16px; }
+.contact-form label { display:block; font-size:13px; font-weight:500; color:var(--text-light); margin-bottom:6px; }
+.contact-form input, .contact-form select, .contact-form textarea {
+  width:100%; padding:12px 16px; border:1.5px solid var(--border);
+  border-radius:var(--radius-sm); font-size:14px; font-family:inherit;
+  transition:0.2s; background:white;
+}
+.contact-form textarea { resize:vertical; min-height:120px; }
+.contact-form input:focus, .contact-form select:focus, .contact-form textarea:focus {
+  outline:none; border-color:var(--primary); box-shadow:0 0 0 3px rgba(26,43,140,0.1);
+}
+.btn-submit {
+  width:100%; padding:14px; background:var(--primary); color:white; border:none;
+  border-radius:var(--radius-sm); font-size:16px; font-weight:600; cursor:pointer;
+  transition:0.3s;
+}
+.btn-submit:hover { background:var(--primary-dark); }
+
+/* Newsletter */
+.newsletter-section {
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+  padding:60px 24px; text-align:center; color:white;
+}
+.newsletter-section h2 { font-size:32px; font-weight:800; margin-bottom:8px; }
+.newsletter-section p { opacity:0.8; margin-bottom:24px; font-size:16px; }
+.newsletter-form {
+  max-width:500px; margin:0 auto; display:flex; gap:12px;
+}
+.newsletter-form input {
+  flex:1; padding:14px 20px; border:none; border-radius:var(--radius-sm);
+  font-size:15px; font-family:inherit;
+}
+.newsletter-form button {
+  padding:14px 28px; background:white; color:var(--primary); border:none;
+  border-radius:var(--radius-sm); font-weight:700; font-size:15px; cursor:pointer;
+  transition:0.2s; white-space:nowrap;
+}
+.newsletter-form button:hover { background:var(--bg-light); }
+
+/* Footer */
+.footer {
+  background:#0f172a; color:white; padding:60px 24px 0;
+}
+.footer-inner { max-width:1320px; margin:0 auto; }
+.footer-grid { display:grid; grid-template-columns:2fr 1fr 1fr 1fr 1fr; gap:40px; margin-bottom:48px; }
+.footer-brand img { height:36px; margin-bottom:16px; filter:brightness(10); }
+.footer-brand p { color:rgba(255,255,255,0.6); font-size:14px; line-height:1.7; margin-bottom:20px; }
+.footer-social { display:flex; gap:12px; }
+.footer-social a {
+  width:40px; height:40px; border-radius:50%; background:rgba(255,255,255,0.1);
+  display:flex; align-items:center; justify-content:center; color:white;
+  text-decoration:none; transition:0.2s;
+}
+.footer-social a:hover { background:var(--primary); }
+.footer-col h4 { font-size:15px; font-weight:700; margin-bottom:16px; }
+.footer-col ul { list-style:none; }
+.footer-col li { margin-bottom:10px; }
+.footer-col a { color:rgba(255,255,255,0.6); text-decoration:none; font-size:14px; transition:0.2s; }
+.footer-col a:hover { color:white; }
+.footer-bottom {
+  border-top:1px solid rgba(255,255,255,0.1); padding:24px 0; margin-top:24px;
+  display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;
+}
+.footer-bottom p { color:rgba(255,255,255,0.5); font-size:13px; }
+.footer-bottom-links { display:flex; gap:24px; }
+.footer-bottom-links a { color:rgba(255,255,255,0.5); text-decoration:none; font-size:13px; }
+.footer-bottom-links a:hover { color:white; }
+
+/* Modal */
+.modal-overlay {
+  display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5);
+  z-index:2000; align-items:center; justify-content:center; padding:24px;
+  backdrop-filter:blur(4px);
+}
+.modal-overlay.active { display:flex; }
+.modal {
+  background:white; border-radius:var(--radius); max-width:500px; width:100%;
+  max-height:90vh; overflow-y:auto; padding:36px;
+}
+.modal h2 { font-size:24px; font-weight:800; margin-bottom:8px; }
+.modal p { color:var(--text-light); margin-bottom:24px; }
+.modal .form-field { margin-bottom:16px; }
+.modal label { display:block; font-size:13px; font-weight:500; color:var(--text-light); margin-bottom:6px; }
+.modal input {
+  width:100%; padding:12px 16px; border:1.5px solid var(--border);
+  border-radius:var(--radius-sm); font-size:14px; font-family:inherit; transition:0.2s;
+}
+.modal input:focus { outline:none; border-color:var(--primary); box-shadow:0 0 0 3px rgba(26,43,140,0.1); }
+.modal .btn-modal {
+  width:100%; padding:14px; background:var(--primary); color:white; border:none;
+  border-radius:var(--radius-sm); font-size:16px; font-weight:600; cursor:pointer;
+  margin-top:8px; transition:0.2s;
+}
+.modal .btn-modal:hover { background:var(--primary-dark); }
+.modal .modal-footer { text-align:center; margin-top:16px; font-size:14px; color:var(--text-light); }
+.modal .modal-footer a { color:var(--primary); text-decoration:none; font-weight:600; }
+.modal-close {
+  position:absolute; top:16px; right:16px; background:none; border:none;
+  font-size:24px; cursor:pointer; color:var(--text-light);
+}
+.modal-wrapper { position:relative; }
+
+/* Dashboard Modal */
+.dashboard-modal .modal { max-width:900px; }
+.dashboard-tabs { display:flex; gap:4px; margin-bottom:24px; background:var(--bg-light); padding:4px; border-radius:var(--radius-sm); }
+.dashboard-tab {
+  flex:1; padding:10px; text-align:center; border:none; background:none;
+  border-radius:6px; font-weight:600; font-size:14px; cursor:pointer; transition:0.2s;
+  color:var(--text-light);
+}
+.dashboard-tab.active { background:white; color:var(--primary); box-shadow:var(--shadow-sm); }
+.dashboard-stat-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:24px; }
+.dashboard-stat {
+  padding:16px; background:var(--bg-light); border-radius:var(--radius-sm); text-align:center;
+}
+.dashboard-stat h4 { font-size:24px; font-weight:800; color:var(--primary); }
+.dashboard-stat p { font-size:12px; color:var(--text-light); }
+.dashboard-table { width:100%; border-collapse:collapse; }
+.dashboard-table th { text-align:left; padding:12px; font-size:13px; color:var(--text-light); border-bottom:2px solid var(--border); }
+.dashboard-table td { padding:12px; font-size:14px; border-bottom:1px solid var(--border); }
+.dashboard-table .status-active { color:var(--success); font-weight:600; }
+.dashboard-table .status-pending { color:var(--warning); font-weight:600; }
+
+/* Price Slider */
+.price-slider-container { padding:8px 0; }
+.price-slider { position:relative; height:6px; background:var(--border); border-radius:3px; margin:16px 0; }
+.price-slider-fill { position:absolute; height:100%; background:var(--primary); border-radius:3px; }
+.price-slider-thumb {
+  position:absolute; top:50%; width:20px; height:20px; background:white;
+  border:3px solid var(--primary); border-radius:50%; transform:translate(-50%,-50%);
+  cursor:grab; z-index:5;
+}
+.price-slider-values { display:flex; justify-content:space-between; font-size:13px; color:var(--text-light); font-weight:600; }
+
+/* Virtual Tour Modal */
+.vt-modal .modal { max-width:900px; padding:0; }
+.vt-header { padding:20px 24px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); }
+.vt-header h3 { font-size:18px; font-weight:700; }
+.vt-body { height:500px; background:#111; display:flex; align-items:center; justify-content:center; position:relative; }
+.vt-body .vt-placeholder { text-align:center; color:white; }
+.vt-body .vt-placeholder i { font-size:64px; margin-bottom:16px; opacity:0.5; }
+.vt-body .vt-placeholder p { opacity:0.7; }
+
+/* Scroll to top */
+.scroll-top {
+  position:fixed; bottom:24px; right:24px; width:48px; height:48px;
+  background:var(--primary); color:white; border:none; border-radius:50%;
+  font-size:20px; cursor:pointer; z-index:500; opacity:0; visibility:hidden;
+  transition:0.3s; box-shadow:var(--shadow);
+}
+.scroll-top.visible { opacity:1; visibility:visible; }
+.scroll-top:hover { background:var(--primary-dark); transform:translateY(-2px); }
+
+/* Mobile nav */
+.mobile-nav {
+  display:none; position:fixed; inset:0; background:white; z-index:1500;
+  padding:80px 24px 24px; overflow-y:auto;
+}
+.mobile-nav.active { display:block; }
+.mobile-nav-close {
+  position:absolute; top:20px; right:20px; background:none; border:none;
+  font-size:28px; cursor:pointer;
+}
+.mobile-nav a {
+  display:block; padding:16px 0; font-size:18px; font-weight:600;
+  color:var(--text); text-decoration:none; border-bottom:1px solid var(--border);
+}
+.mobile-nav .mobile-nav-actions { display:flex; gap:12px; margin-top:24px; }
+.mobile-nav .mobile-nav-actions button { flex:1; padding:14px; font-size:16px; }
+
+/* Image Gallery Modal */
+.gallery-modal .modal { max-width:1000px; padding:0; }
+.gallery-main { position:relative; height:500px; background:#000; }
+.gallery-main img { width:100%; height:100%; object-fit:contain; }
+.gallery-nav {
+  position:absolute; top:50%; transform:translateY(-50%);
+  width:44px; height:44px; background:rgba(255,255,255,0.9); border:none;
+  border-radius:50%; font-size:20px; cursor:pointer; display:flex;
+  align-items:center; justify-content:center; transition:0.2s;
+}
+.gallery-nav:hover { background:white; }
+.gallery-nav.prev { left:16px; }
+.gallery-nav.next { right:16px; }
+.gallery-thumbs { display:flex; gap:8px; padding:12px; overflow-x:auto; background:#f1f1f1; }
+.gallery-thumb {
+  width:80px; height:60px; border-radius:6px; overflow:hidden; cursor:pointer;
+  border:2px solid transparent; flex-shrink:0; transition:0.2s;
+}
+.gallery-thumb.active { border-color:var(--primary); }
+.gallery-thumb img { width:100%; height:100%; object-fit:cover; }
+
+/* Responsive */
+@media(max-width:1024px) {
+  .map-container-wrapper { grid-template-columns:1fr; }
+  .map-sidebar { max-height:300px; flex-direction:row; overflow-x:auto; }
+  .map-listing { min-width:280px; }
+  .footer-grid { grid-template-columns:1fr 1fr; }
+  .contact-grid { grid-template-columns:1fr; }
+  .stats-banner-inner { grid-template-columns:1fr 1fr; }
+  .dashboard-stat-grid { grid-template-columns:1fr 1fr; }
+}
+@media(max-width:768px) {
+  .nav-links, .header-actions .btn-saved, .header-actions .btn-login, .header-actions .btn-signup { display:none; }
+  .mobile-toggle { display:block; }
+  .hero { min-height:420px; }
+  .hero h1 { font-size:32px; }
+  .search-form-row { flex-direction:column; }
+  .form-group { min-width:100%; }
+  .listings-grid { grid-template-columns:1fr; }
+  .footer-grid { grid-template-columns:1fr; }
+  .contact-form-row { grid-template-columns:1fr; }
+  .newsletter-form { flex-direction:column; }
+  .stats-banner-inner { grid-template-columns:1fr 1fr; gap:24px; }
+  .dashboard-stat-grid { grid-template-columns:1fr 1fr; }
+  .dashboard-table { font-size:12px; }
+  .gallery-main { height:300px; }
+}
+@media(max-width:480px) {
+  .hero-content { padding:40px 24px 100px; }
+  .categories-grid { grid-template-columns:1fr; }
+  .agents-grid { grid-template-columns:1fr; }
+  .features-grid { grid-template-columns:1fr; }
+  .stats-banner-inner { grid-template-columns:1fr; }
+}
+
+/* Animations */
+@keyframes fadeInUp {
+  from { opacity:0; transform:translateY(20px); }
+  to { opacity:1; transform:translateY(0); }
+}
+.animate-in { animation: fadeInUp 0.6s ease forwards; }
+.delay-1 { animation-delay:0.1s; }
+.delay-2 { animation-delay:0.2s; }
+.delay-3 { animation-delay:0.3s; }
+
+/* Loading skeleton */
+.skeleton {
+  background:linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background-size:200% 100%; animation:shimmer 1.5s infinite;
+}
+@keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+/* Toast */
+.toast {
+  position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(100px);
+  background:#1a1a2e; color:white; padding:14px 28px; border-radius:var(--radius-sm);
+  font-size:14px; font-weight:500; z-index:3000; transition:0.3s; opacity:0;
+  box-shadow:var(--shadow-lg);
+}
+.toast.show { transform:translateX(-50%) translateY(0); opacity:1; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header" id="header">
+  <div class="header-inner">
+    <a href="#" class="logo">
+      <img src="https://i.postimg.cc/2S4MH7pN/logo-removebg-preview.png" alt="WeRent Logo">
+    </a>
+    <nav>
+      <ul class="nav-links">
+        <li><a href="#listings">Rent</a></li>
+        <li><a href="#categories">Commercial</a></li>
+        <li><a href="#categories">Industrial</a></li>
+        <li><a href="#categories">Retail</a></li>
+        <li><a href="#categories">Rural</a></li>
+        <li><a href="#agents">Find Agents</a></li>
+        <li class="dropdown">
+          <a href="#">Resources <i class="fas fa-chevron-down" style="font-size:10px;margin-left:4px;"></i></a>
+          <div class="dropdown-menu">
+            <a href="#"><i class="fas fa-book" style="margin-right:8px;"></i>Rental Guide</a>
+            <a href="#"><i class="fas fa-calculator" style="margin-right:8px;"></i>Price Calculator</a>
+            <a href="#"><i class="fas fa-newspaper" style="margin-right:8px;"></i>Market Insights</a>
+            <a href="#"><i class="fas fa-question-circle" style="margin-right:8px;"></i>FAQ</a>
+          </div>
+        </li>
+      </ul>
+    </nav>
+    <div class="header-actions">
+      <button class="btn-saved" onclick="showToast('No saved properties yet')"><i class="far fa-heart"></i> Saved</button>
+      <button class="btn-login" onclick="openModal('loginModal')">Log in</button>
+      <button class="btn-signup" onclick="openModal('signupModal')">Sign up</button>
+      <button class="mobile-toggle" onclick="toggleMobileNav()"><i class="fas fa-bars"></i></button>
+    </div>
+  </div>
+</header>
+
+<!-- Mobile Nav -->
+<div class="mobile-nav" id="mobileNav">
+  <button class="mobile-nav-close" onclick="toggleMobileNav()"><i class="fas fa-times"></i></button>
+  <a href="#listings" onclick="toggleMobileNav()">Rent</a>
+  <a href="#categories" onclick="toggleMobileNav()">Commercial</a>
+  <a href="#categories" onclick="toggleMobileNav()">Industrial</a>
+  <a href="#categories" onclick="toggleMobileNav()">Retail</a>
+  <a href="#categories" onclick="toggleMobileNav()">Rural</a>
+  <a href="#agents" onclick="toggleMobileNav()">Find Agents</a>
+  <a href="#contact" onclick="toggleMobileNav()">Contact</a>
+  <div class="mobile-nav-actions">
+    <button class="btn-login" onclick="toggleMobileNav();openModal('loginModal')">Log in</button>
+    <button class="btn-signup" onclick="toggleMobileNav();openModal('signupModal')">Sign up</button>
+  </div>
+</div>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-content">
+    <h1>Where Australia<br><span>Leases.</span></h1>
+    <p>Residential, commercial, industrial, retail and rural – all in one place.</p>
+  </div>
+</section>
+
+<!-- Search Box -->
+<div class="search-box" id="searchBox">
+  <div class="search-tabs">
+    <button class="search-tab active" onclick="switchTab(this,'lease')">For Lease</button>
+    <button class="search-tab" onclick="switchTab(this,'rent')">For Rent</button>
+  </div>
+  <div class="search-form">
+    <div class="search-form-row">
+      <div class="form-group">
+        <label>What are you looking for?</label>
+        <select id="searchCategory">
+          <option>Residential</option>
+          <option>Commercial</option>
+          <option>Industrial</option>
+          <option>Retail</option>
+          <option>Rural</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Location</label>
+        <input type="text" placeholder="Suburb, city or postcode" id="searchLocation" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label>Property type</label>
+        <select id="searchType">
+          <option>Any</option>
+          <option>House</option>
+          <option>Apartment</option>
+          <option>Unit</option>
+          <option>Townhouse</option>
+          <option>Office</option>
+          <option>Warehouse</option>
+          <option>Shop</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Min price</label>
+        <select id="searchMinPrice">
+          <option value="">Any</option>
+          <option>$200/wk</option>
+          <option>$300/wk</option>
+          <option>$400/wk</option>
+          <option>$500/wk</option>
+          <option>$750/wk</option>
+          <option>$1,000/wk</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Max price</label>
+        <select id="searchMaxPrice">
+          <option value="">Any</option>
+          <option>$500/wk</option>
+          <option>$750/wk</option>
+          <option>$1,000/wk</option>
+          <option>$1,500/wk</option>
+          <option>$2,000/wk</option>
+          <option>$3,000/wk</option>
+        </select>
+      </div>
+      <button class="btn-search" onclick="performSearch()">
+        <i class="fas fa-search"></i> Search
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Browse by Category -->
+<section class="section" id="categories">
+  <h2 class="section-title">Browse by category</h2>
+  <div class="categories-grid">
+    <a class="category-card" href="#listings">
+      <div class="category-icon residential"><i class="fas fa-home"></i></div>
+      <div class="category-info">
+        <h3>Residential</h3>
+        <p>Houses, Units, Apartments & more</p>
+        <div class="count">12,458+ listings <i class="fas fa-arrow-right"></i></div>
+      </div>
+    </a>
+    <a class="category-card" href="#listings">
+      <div class="category-icon commercial"><i class="fas fa-building"></i></div>
+      <div class="category-info">
+        <h3>Commercial</h3>
+        <p>Offices, Medical, Showrooms & more</p>
+        <div class="count">6,214+ listings <i class="fas fa-arrow-right"></i></div>
+      </div>
+    </a>
+    <a class="category-card" href="#listings">
+      <div class="category-icon industrial"><i class="fas fa-industry"></i></div>
+      <div class="category-info">
+        <h3>Industrial</h3>
+        <p>Warehouses, Logistics & more</p>
+        <div class="count">4,892+ listings <i class="fas fa-arrow-right"></i></div>
+      </div>
+    </a>
+    <a class="category-card" href="#listings">
+      <div class="category-icon retail"><i class="fas fa-store"></i></div>
+      <div class="category-info">
+        <h3>Retail</h3>
+        <p>Shops, Centres, Kiosks & more</p>
+        <div class="count">2,731+ listings <i class="fas fa-arrow-right"></i></div>
+      </div>
+    </a>
+    <a class="category-card" href="#listings">
+      <div class="category-icon rural"><i class="fas fa-leaf"></i></div>
+      <div class="category-info">
+        <h3>Rural</h3>
+        <p>Farms, Grazing, Orchards & more</p>
+        <div class="count">1,246+ listings <i class="fas fa-arrow-right"></i></div>
+      </div>
+    </a>
+  </div>
+</section>
+
+<!-- Popular Searches -->
+<section class="section" style="padding-top:0;">
+  <h2 class="section-title">Popular searches</h2>
+  <div class="popular-tags">
+    <a class="popular-tag" href="#"><i class="fas fa-home"></i> Houses for rent</a>
+    <a class="popular-tag" href="#"><i class="fas fa-building"></i> Apartments for rent</a>
+    <a class="popular-tag" href="#"><i class="fas fa-briefcase"></i> Office space for lease</a>
+    <a class="popular-tag" href="#"><i class="fas fa-warehouse"></i> Warehouses for lease</a>
+    <a class="popular-tag" href="#"><i class="fas fa-store"></i> Retail space for lease</a>
+    <a class="popular-tag" href="#"><i class="fas fa-tractor"></i> Farms for lease</a>
+    <a class="popular-tag" href="#"><i class="fas fa-city"></i> Studios for rent</a>
+    <a class="popular-tag" href="#"><i class="fas fa-hotel"></i> Furnished rentals</a>
+  </div>
+</section>
+
+<!-- Features Banner -->
+<section class="features-section" style="padding:48px 0;">
+  <div class="section" style="padding-top:0;padding-bottom:0;">
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon search"><i class="fas fa-search"></i></div>
+        <div class="feature-info">
+          <h3>Easy search</h3>
+          <p>Find the right property fast with powerful filters</p>
+        </div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon verified"><i class="fas fa-check-circle"></i></div>
+        <div class="feature-info">
+          <h3>Verified listings</h3>
+          <p>Quality checked for peace of mind</p>
+        </div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon save"><i class="fas fa-heart"></i></div>
+        <div class="feature-info">
+          <h3>Save & compare</h3>
+          <p>Shortlist and compare properties easily</p>
+        </div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon apply"><i class="fas fa-paper-plane"></i></div>
+        <div class="feature-info">
+          <h3>Apply online</h3>
+          <p>Quick and secure applications</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Featured Listings -->
+<section class="section" id="listings">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:32px;flex-wrap:wrap;gap:16px;">
+    <h2 class="section-title" style="margin-bottom:0;">Featured listings</h2>
+    <div style="display:flex;gap:8px;">
+      <button class="filter-btn" onclick="filterListings('all',this)" style="padding:8px 20px;border:1.5px solid var(--primary);background:var(--primary);color:white;border-radius:50px;font-size:13px;font-weight:600;cursor:pointer;transition:0.2s;">All</button>
+      <button class="filter-btn" onclick="filterListings('residential',this)" style="padding:8px 20px;border:1.5px solid var(--border);background:white;color:var(--text);border-radius:50px;font-size:13px;font-weight:600;cursor:pointer;transition:0.2s;">Residential</button>
+      <button class="filter-btn" onclick="filterListings('commercial',this)" style="padding:8px 20px;border:1.5px solid var(--border);background:white;color:var(--text);border-radius:50px;font-size:13px;font-weight:600;cursor:pointer;transition:0.2s;">Commercial</button>
+      <button class="filter-btn" onclick="filterListings('industrial',this)" style="padding:8px 20px;border:1.5px solid var(--border);background:white;color:var(--text);border-radius:50px;font-size:13px;font-weight:600;cursor:pointer;transition:0.2s;">Industrial</button>
+    </div>
+  </div>
+  <div class="listings-grid" id="listingsGrid">
+    <!-- Generated by JS -->
+  </div>
+  <div style="text-align:center;margin-top:40px;">
+    <button onclick="showToast('Loading more listings...')" style="padding:14px 40px;background:white;color:var(--primary);border:2px solid var(--primary);border-radius:var(--radius-sm);font-size:15px;font-weight:600;cursor:pointer;transition:0.2s;">View all listings <i class="fas fa-arrow-right" style="margin-left:8px;"></i></button>
+  </div>
+</section>
+
+<!-- Map Section -->
+<section class="map-section" id="mapSection" style="padding:60px 0;">
+  <div class="section" style="padding-top:0;padding-bottom:0;">
+    <h2 class="section-title">Explore on the map</h2>
+    <div class="map-container-wrapper">
+      <div id="map"></div>
+      <div class="map-sidebar" id="mapSidebar">
+        <!-- Generated by JS -->
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Stats Banner -->
+<section class="stats-banner">
+  <div class="stats-banner-inner">
+    <div class="stat-item">
+      <h3 id="stat1">0</h3>
+      <p>Active listings</p>
+    </div>
+    <div class="stat-item">
+      <h3 id="stat2">0</h3>
+      <p>Verified agents</p>
+    </div>
+    <div class="stat-item">
+      <h3 id="stat3">0</h3>
+      <p>Cities covered</p>
+    </div>
+    <div class="stat-item">
+      <h3 id="stat4">0</h3>
+      <p>Happy tenants</p>
+    </div>
+  </div>
+</section>
+
+<!-- Top Agents -->
+<section class="section" id="agents">
+  <h2 class="section-title">Top agents</h2>
+  <div class="agents-grid" id="agentsGrid">
+    <!-- Generated by JS -->
+  </div>
+</section>
+
+<!-- Testimonials -->
+<section class="section" style="background:var(--bg-light);max-width:100%;padding:60px 24px;">
+  <div style="max-width:1320px;margin:0 auto;">
+    <h2 class="section-title" style="text-align:center;">What our users say</h2>
+    <div class="testimonials-slider">
+      <div class="testimonials-track" id="testimonialsTrack">
+        <div class="testimonial-card">
+          <div class="stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>
+          <blockquote>"WeRent made finding our perfect office space incredibly simple. The virtual tours saved us hours of physical inspections."</blockquote>
+          <div class="author">
+            <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&q=80" alt="">
+            <div>
+              <div class="author-name">Sarah Mitchell</div>
+              <div class="author-role">Business Owner, Sydney</div>
+            </div>
+          </div>
+        </div>
+        <div class="testimonial-card">
+          <div class="stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>
+          <blockquote>"As an agent, the dashboard is brilliant. I can track enquiries and manage all my listings from one place."</blockquote>
+          <div class="author">
+            <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&q=80" alt="">
+            <div>
+              <div class="author-name">James O'Brien</div>
+              <div class="author-role">Real Estate Agent, Melbourne</div>
+            </div>
+          </div>
+        </div>
+        <div class="testimonial-card">
+          <div class="stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star-half-alt"></i></div>
+          <blockquote>"Found my dream apartment within a week. The filters and map search are incredibly intuitive."</blockquote>
+          <div class="author">
+            <img src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&q=80" alt="">
+            <div>
+              <div class="author-name">Emily Chen</div>
+              <div class="author-role">Tenant, Brisbane</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="testimonial-nav" id="testimonialNav">
+      <button class="testimonial-dot active" onclick="goToTestimonial(0)"></button>
+      <button class="testimonial-dot" onclick="goToTestimonial(1)"></button>
+      <button class="testimonial-dot" onclick="goToTestimonial(2)"></button>
+    </div>
+  </div>
+</section>
+
+<!-- Contact Section -->
+<section class="section contact-section" id="contact" style="max-width:100%;padding:60px 24px;background:var(--bg-light);">
+  <div style="max-width:1320px;margin:0 auto;">
+    <div class="contact-grid">
+      <div class="contact-info">
+        <h2>Get in touch</h2>
+        <p>Have a question or need assistance? We're here to help you find the perfect property or manage your listings.</p>
+        <div class="contact-details">
+          <div class="contact-detail">
+            <div class="contact-detail-icon"><i class="fas fa-map-marker-alt"></i></div>
+            <div>
+              <h4>Head Office</h4>
+              <p>Level 12, 100 Collins Street<br>Melbourne VIC 3000, Australia</p>
+            </div>
+          </div>
+          <div class="contact-detail">
+            <div class="contact-detail-icon"><i class="fas fa-phone"></i></div>
+            <div>
+              <h4>Phone</h4>
+              <p>1300 WERENT (937 368)</p>
+            </div>
+          </div>
+          <div class="contact-detail">
+            <div class="contact-detail-icon"><i class="fas fa-envelope"></i></div>
+            <div>
+              <h4>Email</h4>
+              <p>hello@werent.com.au</p>
+            </div>
+          </div>
+          <div class="contact-detail">
+            <div class="contact-detail-icon"><i class="fas fa-clock"></i></div>
+            <div>
+              <h4>Business Hours</h4>
+              <p>Mon – Fri: 9:00 AM – 6:00 PM<br>Sat: 10:00 AM – 2:00 PM</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="contact-form" id="contactForm">
+        <h3>Send us a message</h3>
+        <div class="contact-form-row">
+          <div>
+            <label>First name</label>
+            <input type="text" placeholder="John" id="contactFirst">
+          </div>
+          <div>
+            <label>Last name</label>
+            <input type="text" placeholder="Smith" id="contactLast">
+          </div>
+        </div>
+        <div class="form-field">
+          <label>Email</label>
+          <input type="email" placeholder="john@example.com" id="contactEmail">
+        </div>
+        <div class="form-field">
+          <label>Subject</label>
+          <select id="contactSubject">
+            <option>General enquiry</option>
+            <option>Property enquiry</option>
+            <option>Agent support</option>
+            <option>Technical issue</option>
+            <option>Partnership</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>Message</label>
+          <textarea placeholder="How can we help you?" id="contactMessage"></textarea>
+        </div>
+        <button class="btn-submit" onclick="submitContact()">Send message <i class="fas fa-paper-plane" style="margin-left:8px;"></i></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Newsletter -->
+<section class="newsletter-section">
+  <h2>Stay updated</h2>
+  <p>Get the latest listings and market insights delivered to your inbox</p>
+  <div class="newsletter-form">
+    <input type="email" placeholder="Enter your email address" id="newsletterEmail">
+    <button onclick="subscribeNewsletter()">Subscribe</button>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <img src="https://i.postimg.cc/2S4MH7pN/logo-removebg-preview.png" alt="WeRent">
+        <p>Australia's leading platform for residential, commercial, industrial, retail and rural leasing. Connecting tenants with quality properties since 2020.</p>
+        <div class="footer-social">
+          <a href="#"><i class="fab fa-facebook-f"></i></a>
+          <a href="#"><i class="fab fa-instagram"></i></a>
+          <a href="#"><i class="fab fa-twitter"></i></a>
+          <a href="#"><i class="fab fa-linkedin-in"></i></a>
+          <a href="#"><i class="fab fa-youtube"></i></a>
+        </div>
+      </div>
+      <div class="footer-col">
+        <h4>Explore</h4>
+        <ul>
+          <li><a href="#">Residential</a></li>
+          <li><a href="#">Commercial</a></li>
+          <li><a href="#">Industrial</a></li>
+          <li><a href="#">Retail</a></li>
+          <li><a href="#">Rural</a></li>
+          <li><a href="#">New listings</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>For Agents</h4>
+        <ul>
+          <li><a href="#">Agent login</a></li>
+          <li><a href="#">Post a listing</a></li>
+          <li><a href="#">Pricing plans</a></li>
+          <li><a href="#">Agent dashboard</a></li>
+          <li><a href="#">Marketing tools</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Resources</h4>
+        <ul>
+          <li><a href="#">Rental guide</a></li>
+          <li><a href="#">Market insights</a></li>
+          <li><a href="#">Blog</a></li>
+          <li><a href="#">FAQ</a></li>
+          <li><a href="#">Help centre</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Company</h4>
+        <ul>
+          <li><a href="#">About us</a></li>
+          <li><a href="#">Careers</a></li>
+          <li><a href="#">Press</a></li>
+          <li><a href="#contact">Contact us</a></li>
+          <li><a href="#">Partners</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>&copy; 2026 WeRent Australia Pty Ltd. All rights reserved.Developed by Zannatul. ABN 12 345 678 901</p>
+      <div class="footer-bottom-links">
+        <a href="#">Privacy Policy</a>
+        <a href="#">Terms of Service</a>
+        <a href="#">Cookie Policy</a>
+        <a href="#">Accessibility</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- Scroll to top -->
+<button class="scroll-top" id="scrollTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+  <i class="fas fa-chevron-up"></i>
+</button>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Login Modal -->
+<div class="modal-overlay" id="loginModal" onclick="closeModalOnOverlay(event,'loginModal')">
+  <div class="modal-wrapper">
+    <div class="modal">
+      <h2>Welcome back</h2>
+      <p>Log in to your WeRent account</p>
+      <div class="form-field">
+        <label>Email address</label>
+        <input type="email" placeholder="john@example.com" id="loginEmail">
+      </div>
+      <div class="form-field">
+        <label>Password</label>
+        <input type="password" placeholder="••••••••" id="loginPassword">
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
+          <input type="checkbox" style="width:auto;"> Remember me
+        </label>
+        <a href="#" style="font-size:13px;color:var(--primary);text-decoration:none;">Forgot password?</a>
+      </div>
+      <button class="btn-modal" onclick="handleLogin()">Log in</button>
+      <div style="text-align:center;margin:16px 0;color:var(--text-muted);font-size:13px;">or</div>
+      <button class="btn-modal" style="background:white;color:var(--text);border:1.5px solid var(--border);">
+        <i class="fab fa-google" style="margin-right:8px;"></i> Continue with Google
+      </button>
+      <div class="modal-footer">Don't have an account? <a href="#" onclick="closeModal('loginModal');openModal('signupModal');">Sign up</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- Signup Modal -->
+<div class="modal-overlay" id="signupModal" onclick="closeModalOnOverlay(event,'signupModal')">
+  <div class="modal-wrapper">
+    <div class="modal">
+      <h2>Create account</h2>
+      <p>Join WeRent to find or list properties</p>
+      <div style="display:flex;gap:8px;margin-bottom:20px;">
+        <button class="signup-type-btn active" onclick="switchSignupType(this,'tenant')" style="flex:1;padding:10px;border:1.5px solid var(--primary);background:var(--primary);color:white;border-radius:var(--radius-sm);font-weight:600;font-size:14px;cursor:pointer;transition:0.2s;">Tenant</button>
+        <button class="signup-type-btn" onclick="switchSignupType(this,'agent')" style="flex:1;padding:10px;border:1.5px solid var(--border);background:white;color:var(--text);border-radius:var(--radius-sm);font-weight:600;font-size:14px;cursor:pointer;transition:0.2s;">Agent</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="form-field">
+          <label>First name</label>
+          <input type="text" placeholder="John">
+        </div>
+        <div class="form-field">
+          <label>Last name</label>
+          <input type="text" placeholder="Smith">
+        </div>
+      </div>
+      <div class="form-field">
+        <label>Email address</label>
+        <input type="email" placeholder="john@example.com">
+      </div>
+      <div class="form-field" id="agencyField" style="display:none;">
+        <label>Agency name</label>
+        <input type="text" placeholder="Your real estate agency">
+      </div>
+      <div class="form-field">
+        <label>Password</label>
+        <input type="password" placeholder="Min 8 characters">
+      </div>
+      <button class="btn-modal" onclick="handleSignup()">Create account</button>
+      <div class="modal-footer">Already have an account? <a href="#" onclick="closeModal('signupModal');openModal('loginModal');">Log in</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- Agent Dashboard Modal -->
+<div class="modal-overlay dashboard-modal" id="dashboardModal" onclick="closeModalOnOverlay(event,'dashboardModal')">
+  <div class="modal-wrapper">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
+        <h2 style="margin-bottom:0;">Agent Dashboard</h2>
+        <button onclick="closeModal('dashboardModal')" style="background:none;border:none;font-size:24px;cursor:pointer;color:var(--text-light);">&times;</button>
+      </div>
+      <div class="dashboard-tabs">
+        <button class="dashboard-tab active" onclick="switchDashTab(this,'overview')">Overview</button>
+        <button class="dashboard-tab" onclick="switchDashTab(this,'listings')">My Listings</button>
+        <button class="dashboard-tab" onclick="switchDashTab(this,'enquiries')">Enquiries</button>
+        <button class="dashboard-tab" onclick="switchDashTab(this,'analytics')">Analytics</button>
+      </div>
+      <div id="dashOverview">
+        <div class="dashboard-stat-grid">
+          <div class="dashboard-stat"><h4>24</h4><p>Active Listings</p></div>
+          <div class="dashboard-stat"><h4>1,847</h4><p>Total Views</p></div>
+          <div class="dashboard-stat"><h4>56</h4><p>Enquiries</p></div>
+          <div class="dashboard-stat"><h4>12</h4><p>Applications</p></div>
+        </div>
+        <table class="dashboard-table">
+          <thead><tr><th>Property</th><th>Status</th><th>Views</th><th>Enquiries</th></tr></thead>
+          <tbody>
+            <tr><td>42 Beach Rd, Bondi</td><td class="status-active">Active</td><td>342</td><td>8</td></tr>
+            <tr><td>Level 5/200 George St</td><td class="status-active">Active</td><td>186</td><td>12</td></tr>
+            <tr><td>Warehouse 7, Marrickville</td><td class="status-pending">Pending</td><td>95</td><td>3</td></tr>
+            <tr><td>Shop 3/88 Chapel St</td><td class="status-active">Active</td><td>224</td><td>6</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div id="dashListings" style="display:none;">
+        <div style="text-align:center;padding:40px;color:var(--text-light);">
+          <i class="fas fa-building" style="font-size:48px;margin-bottom:16px;opacity:0.3;"></i>
+          <p>Manage your property listings here</p>
+          <button onclick="showToast('Opening listing editor...')" style="margin-top:16px;padding:10px 24px;background:var(--primary);color:white;border:none;border-radius:var(--radius-sm);font-weight:600;cursor:pointer;">+ Add New Listing</button>
+        </div>
+      </div>
+      <div id="dashEnquiries" style="display:none;">
+        <table class="dashboard-table">
+          <thead><tr><th>From</th><th>Property</th><th>Date</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>Sarah M.</td><td>42 Beach Rd</td><td>23 May</td><td class="status-pending">New</td></tr>
+            <tr><td>Tom W.</td><td>Level 5/200 George</td><td>22 May</td><td class="status-active">Replied</td></tr>
+            <tr><td>Li Chen</td><td>Shop 3/88 Chapel</td><td>21 May</td><td class="status-active">Replied</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div id="dashAnalytics" style="display:none;">
+        <div style="text-align:center;padding:40px;color:var(--text-light);">
+          <i class="fas fa-chart-bar" style="font-size:48px;margin-bottom:16px;opacity:0.3;"></i>
+          <p>Analytics and reporting dashboard</p>
+          <p style="font-size:13px;margin-top:8px;">View trends, performance metrics and insights</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Gallery Modal -->
+<div class="modal-overlay gallery-modal" id="galleryModal" onclick="closeModalOnOverlay(event,'galleryModal')">
+  <div class="modal-wrapper">
+    <div class="modal">
+      <div class="gallery-main">
+        <img id="galleryMainImg" src="" alt="">
+        <button class="gallery-nav prev" onclick="galleryPrev()"><i class="fas fa-chevron-left"></i></button>
+        <button class="gallery-nav next" onclick="galleryNext()"><i class="fas fa-chevron-right"></i></button>
+      </div>
+      <div class="gallery-thumbs" id="galleryThumbs"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Virtual Tour Modal -->
+<div class="modal-overlay vt-modal" id="vtModal" onclick="closeModalOnOverlay(event,'vtModal')">
+  <div class="modal-wrapper">
+    <div class="modal">
+      <div class="vt-header">
+        <h3>Virtual Tour</h3>
+        <button onclick="closeModal('vtModal')" style="background:none;border:none;font-size:24px;cursor:pointer;">&times;</button>
+      </div>
+      <div class="vt-body">
+        <div class="vt-placeholder">
+          <i class="fas fa-vr-cardboard"></i>
+          <p>360° Virtual Tour Experience</p>
+          <p style="font-size:13px;margin-top:8px;">Use mouse or touch to look around</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Data
+const listings = [
+  {
+    id:1, type:'residential', badge:'Featured', featured:true,
+    images:['https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=600&q=80','https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=600&q=80','https://images.unsplash.com/photo-1600573472550-8090b5e0745e?w=600&q=80'],
+    price:'$750', period:'/week', address:'42 Beach Road, Bondi Beach NSW', beds:3, baths:2, parking:1, area:'180m²',
+    agent:{name:'Sarah Collins', company:'Ray White Bondi', img:'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&q=80'},
+    virtualTour:true, lat:-33.8915, lng:151.2767
+  },
+  {
+    id:2, type:'commercial', badge:'New',
+    images:['https://images.unsplash.com/photo-1497366216548-37526070297c?w=600&q=80','https://images.unsplash.com/photo-1497366811353-6870744d04b2?w=600&q=80','https://images.unsplash.com/photo-1524758631624-e2822e304c36?w=600&q=80'],
+    price:'$12,500', period:'/month', address:'Level 5, 200 George St, Sydney NSW', beds:null, baths:2, parking:4, area:'450m²',
+    agent:{name:'James Roberts', company:'CBRE Sydney', img:'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&q=80'},
+    virtualTour:true, lat:-33.8688, lng:151.2093
+  },
+  {
+    id:3, type:'residential', badge:'Popular',
+    images:['https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=600&q=80','https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=600&q=80','https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=600&q=80'],
+    price:'$520', period:'/week', address:'15 Park Avenue, South Yarra VIC', beds:2, baths:1, parking:1, area:'95m²',
+    agent:{name:'Emma Walsh', company:'Jellis Craig', img:'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&q=80'},
+    virtualTour:false, lat:-37.8409, lng:144.9930
+  },
+  {
+    id:4, type:'industrial', badge:'New',
+    images:['https://images.unsplash.com/photo-1565610222536-ef125c59da2e?w=600&q=80','https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?w=600&q=80','https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=600&q=80'],
+    price:'$8,200', period:'/month', address:'Unit 7, Industrial Park, Marrickville NSW', beds:null, baths:1, parking:6, area:'800m²',
+    agent:{name:'Tom Anderson', company:'Colliers', img:'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&q=80'},
+    virtualTour:true, lat:-33.9100, lng:151.1550
+  },
+  {
+    id:5, type:'residential', badge:'Reduced',
+    images:['https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=600&q=80','https://images.unsplash.com/photo-1600573472550-8090b5e0745e?w=600&q=80','https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=600&q=80'],
+    price:'$890', period:'/week', address:'8 Harbour View Dr, McMahons Point NSW', beds:4, baths:3, parking:2, area:'240m²',
+    agent:{name:'Lisa Park', company:'McGrath', img:'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=100&q=80'},
+    virtualTour:true, lat:-33.8450, lng:151.2050
+  },
+  {
+    id:6, type:'commercial', badge:'Premium', featured:true,
+    images:['https://images.unsplash.com/photo-1524758631624-e2822e304c36?w=600&q=80','https://images.unsplash.com/photo-1497366216548-37526070297c?w=600&q=80','https://images.unsplash.com/photo-1497366811353-6870744d04b2?w=600&q=80'],
+    price:'$5,800', period:'/month', address:'Shop 3, 88 Chapel St, South Yarra VIC', beds:null, baths:1, parking:2, area:'120m²',
+    agent:{name:'David Kim', company:'Savills', img:'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=100&q=80'},
+    virtualTour:false, lat:-37.8490, lng:144.9950
+  }
+];
+
+const agents = [
+  {name:'Sarah Collins', company:'Ray White Bondi', listings:24, sold:156, img:'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200&q=80'},
+  {name:'James Roberts', company:'CBRE Sydney', listings:18, sold:89, img:'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=200&q=80'},
+  {name:'Emma Walsh', company:'Jellis Craig', listings:31, sold:203, img:'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=200&q=80'},
+  {name:'David Kim', company:'Savills Melbourne', listings:15, sold:67, img:'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=200&q=80'}
+];
+
+let currentGalleryImages = [];
+let currentGalleryIndex = 0;
+let currentTestimonial = 0;
+let savedListings = new Set();
+
+// Render Listings
+function renderListings(filter='all') {
+  const grid = document.getElementById('listingsGrid');
+  const filtered = filter==='all' ? listings : listings.filter(l=>l.type===filter);
+  grid.innerHTML = filtered.map(l => `
+    <div class="listing-card" data-type="${l.type}">
+      <div class="listing-img">
+        <img src="${l.images[0]}" alt="${l.address}" loading="lazy">
+        <span class="listing-badge ${l.featured?'listing-featured':''}">${l.badge}</span>
+        <div class="listing-actions-overlay">
+          <button class="listing-action-btn ${savedListings.has(l.id)?'liked':''}" onclick="event.stopPropagation();toggleSave(${l.id},this)">
+            <i class="${savedListings.has(l.id)?'fas':'far'} fa-heart"></i>
+          </button>
+          <button class="listing-action-btn" onclick="event.stopPropagation();openGallery(${JSON.stringify(l.images).replace(/"/g,'&quot;')})">
+            <i class="fas fa-expand"></i>
+          </button>
+        </div>
+        ${l.virtualTour?`<div class="virtual-tour-badge" onclick="event.stopPropagation();openModal('vtModal')"><i class="fas fa-vr-cardboard"></i> Virtual Tour</div>`:''}
+        <div class="listing-gallery-dots">
+          ${l.images.map((_,i)=>`<span class="listing-gallery-dot ${i===0?'active':''}"></span>`).join('')}
+        </div>
+      </div>
+      <div class="listing-body">
+        <div class="listing-price">${l.price} <span>${l.period}</span></div>
+        <div class="listing-address"><i class="fas fa-map-marker-alt"></i> ${l.address}</div>
+        <div class="listing-features">
+          ${l.beds?`<div class="listing-feature"><i class="fas fa-bed"></i> ${l.beds}</div>`:''}
+          <div class="listing-feature"><i class="fas fa-bath"></i> ${l.baths}</div>
+          <div class="listing-feature"><i class="fas fa-car"></i> ${l.parking}</div>
+          <div class="listing-feature"><i class="fas fa-ruler-combined"></i> ${l.area}</div>
+        </div>
+        <div class="listing-agent">
+          <img src="${l.agent.img}" alt="${l.agent.name}">
+          <div>
+            <div class="listing-agent-name">${l.agent.name}</div>
+            <div class="listing-agent-company">${l.agent.company}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// Render Agents
+function renderAgents() {
+  document.getElementById('agentsGrid').innerHTML = agents.map(a => `
+    <div class="agent-card">
+      <img src="${a.img}" alt="${a.name}">
+      <h3>${a.name}</h3>
+      <div class="company">${a.company}</div>
+      <div class="stats">
+        <div><span>${a.listings}</span> listings</div>
+        <div><span>${a.sold}</span> leased</div>
+      </div>
+      <button class="btn-contact-agent" onclick="showToast('Contacting ${a.name}...')">Contact Agent</button>
+    </div>
+  `).join('');
+}
+
+// Render Map Sidebar
+function renderMapSidebar() {
+  document.getElementById('mapSidebar').innerHTML = listings.slice(0,4).map(l => `
+    <div class="map-listing" onclick="focusMapListing(${l.lat},${l.lng})">
+      <img src="${l.images[0]}" alt="">
+      <div class="map-listing-info">
+        <h4>${l.address.split(',')[0]}</h4>
+        <p>${l.type.charAt(0).toUpperCase()+l.type.slice(1)} · ${l.area}</p>
+        <div class="map-listing-price">${l.price} ${l.period}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// Initialize Map
+let map;
+function initMap() {
+  map = L.map('map').setView([-33.87, 151.21], 12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap'
+  }).addTo(map);
+  
+  listings.forEach(l => {
+    const marker = L.marker([l.lat, l.lng]).addTo(map);
+    marker.bindPopup(`<strong>${l.address.split(',')[0]}</strong><br>${l.price}${l.period}<br><small>${l.type}</small>`);
+  });
+}
+
+function focusMapListing(lat,lng) {
+  map.setView([lat,lng], 15);
+}
+
+// Tabs
+function switchTab(el, type) {
+  document.querySelectorAll('.search-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// Filter Listings
+function filterListings(type, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b=>{
+    b.style.background='white'; b.style.color='var(--text)'; b.style.borderColor='var(--border)';
+  });
+  btn.style.background='var(--primary)'; btn.style.color='white'; btn.style.borderColor='var(--primary)';
+  renderListings(type);
+}
+
+// Search
+function performSearch() {
+  const cat = document.getElementById('searchCategory').value;
+  const loc = document.getElementById('searchLocation').value;
+  showToast(`Searching ${cat} properties${loc?' in '+loc:''}...`);
+}
+
+// Save/Unsave
+function toggleSave(id, btn) {
+  if(savedListings.has(id)) {
+    savedListings.delete(id);
+    btn.classList.remove('liked');
+    btn.innerHTML = '<i class="far fa-heart"></i>';
+    showToast('Removed from saved');
+  } else {
+    savedListings.add(id);
+    btn.classList.add('liked');
+    btn.innerHTML = '<i class="fas fa-heart"></i>';
+    showToast('Added to saved');
+  }
+}
+
+// Gallery
+function openGallery(images) {
+  currentGalleryImages = images;
+  currentGalleryIndex = 0;
+  updateGallery();
+  openModal('galleryModal');
+}
+function updateGallery() {
+  document.getElementById('galleryMainImg').src = currentGalleryImages[currentGalleryIndex];
+  document.getElementById('galleryThumbs').innerHTML = currentGalleryImages.map((img,i) =>
+    `<div class="gallery-thumb ${i===currentGalleryIndex?'active':''}" onclick="currentGalleryIndex=${i};updateGallery();">
+      <img src="${img}" alt="">
+    </div>`
+  ).join('');
+}
+function galleryNext() {
+  currentGalleryIndex = (currentGalleryIndex+1) % currentGalleryImages.length;
+  updateGallery();
+}
+function galleryPrev() {
+  currentGalleryIndex = (currentGalleryIndex-1+currentGalleryImages.length) % currentGalleryImages.length;
+  updateGallery();
+}
+
+// Testimonials
+function goToTestimonial(index) {
+  currentTestimonial = index;
+  document.getElementById('testimonialsTrack').style.transform = `translateX(-${index*100}%)`;
+  document.querySelectorAll('.testimonial-dot').forEach((d,i) => d.classList.toggle('active', i===index));
+}
+setInterval(()=>{ goToTestimonial((currentTestimonial+1)%3); }, 5000);
+
+// Modals
+function openModal(id) { document.getElementById(id).classList.add('active'); document.body.style.overflow='hidden'; }
+function closeModal(id) { document.getElementById(id).classList.remove('active'); document.body.style.overflow=''; }
+function closeModalOnOverlay(e,id) { if(e.target===e.currentTarget) closeModal(id); }
+
+// Signup type switch
+function switchSignupType(btn, type) {
+  document.querySelectorAll('.signup-type-btn').forEach(b=>{
+    b.style.background='white'; b.style.color='var(--text)'; b.style.borderColor='var(--border)';
+    b.classList.remove('active');
+  });
+  btn.style.background='var(--primary)'; btn.style.color='white'; btn.style.borderColor='var(--primary)';
+  btn.classList.add('active');
+  document.getElementById('agencyField').style.display = type==='agent' ? 'block' : 'none';
+}
+
+// Dashboard tabs
+function switchDashTab(btn, tab) {
+  document.querySelectorAll('.dashboard-tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  ['dashOverview','dashListings','dashEnquiries','dashAnalytics'].forEach(id=>{
+    document.getElementById(id).style.display = 'none';
+  });
+  const mapping = {overview:'dashOverview',listings:'dashListings',enquiries:'dashEnquiries',analytics:'dashAnalytics'};
+  document.getElementById(mapping[tab]).style.display = 'block';
+}
+
+// Auth handlers
+function handleLogin() {
+  const email = document.getElementById('loginEmail').value;
+  if(!email) { showToast('Please enter your email'); return; }
+  closeModal('loginModal');
+  showToast('Welcome back!');
+  // Show agent dashboard option
+  document.querySelector('.btn-login').textContent = 'Dashboard';
+  document.querySelector('.btn-login').onclick = ()=> openModal('dashboardModal');
+  document.querySelector('.btn-signup').textContent = 'Log out';
+  document.querySelector('.btn-signup').onclick = ()=> {
+    document.querySelector('.btn-login').textContent = 'Log in';
+    document.querySelector('.btn-login').onclick = ()=> openModal('loginModal');
+    document.querySelector('.btn-signup').textContent = 'Sign up';
+    document.querySelector('.btn-signup').onclick = ()=> openModal('signupModal');
+    showToast('Logged out successfully');
+  };
+}
+function handleSignup() {
+  closeModal('signupModal');
+  showToast('Account created successfully!');
+}
+
+// Contact form
+function submitContact() {
+  const first = document.getElementById('contactFirst').value;
+  const email = document.getElementById('contactEmail').value;
+  const msg = document.getElementById('contactMessage').value;
+  if(!first || !email || !msg) { showToast('Please fill in all required fields'); return; }
+  showToast('Message sent successfully!');
+  document.getElementById('contactFirst').value='';
+  document.getElementById('contactLast').value='';
+  document.getElementById('contactEmail').value='';
+  document.getElementById('contactMessage').value='';
+}
+
+// Newsletter
+function subscribeNewsletter() {
+  const email = document.getElementById('newsletterEmail').value;
+  if(!email || !email.includes('@')) { showToast('Please enter a valid email'); return; }
+  showToast('Subscribed successfully!');
+  document.getElementById('newsletterEmail').value='';
+}
+
+// Toast
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(()=> toast.classList.remove('show'), 3000);
+}
+
+// Mobile nav
+function toggleMobileNav() {
+  document.getElementById('mobileNav').classList.toggle('active');
+}
+
+// Scroll effects
+window.addEventListener('scroll', ()=>{
+  const header = document.getElementById('header');
+  const scrollTop = document.getElementById('scrollTop');
+  
+  if(window.scrollY > 50) header.classList.add('scrolled');
+  else header.classList.remove('scrolled');
+  
+  if(window.scrollY > 500) scrollTop.classList.add('visible');
+  else scrollTop.classList.remove('visible');
+});
+
+// Animate stats
+function animateStats() {
+  const targets = [{el:'stat1',target:27541},{el:'stat2',target:3842},{el:'stat3',target:350},{el:'stat4',target:89500}];
+  const observer = new IntersectionObserver((entries)=>{
+    entries.forEach(entry => {
+      if(entry.isIntersecting) {
+        targets.forEach(t => {
+          const el = document.getElementById(t.el);
+          let current = 0;
+          const step = t.target / 60;
+          const timer = setInterval(()=>{
+            current += step;
+            if(current >= t.target) { current = t.target; clearInterval(timer); }
+            el.textContent = Math.floor(current).toLocaleString() + '+';
+          }, 20);
+        });
+        observer.disconnect();
+      }
+    });
+  },{threshold:0.5});
+  observer.observe(document.querySelector('.stats-banner'));
+}
+
+// Init
+document.addEventListener('DOMContentLoaded', ()=>{
+  renderListings();
+  renderAgents();
+  renderMapSidebar();
+  animateStats();
+  
+  setTimeout(()=>{
+    try { initMap(); } catch(e) { console.log('Map init error',e); }
+  }, 500);
+});
+
+// Keyboard shortcuts
+document.addEventListener('keydown', (e)=>{
+  if(e.key==='Escape') {
+    document.querySelectorAll('.modal-overlay.active').forEach(m=> {
+      m.classList.remove('active');
+      document.body.style.overflow='';
+    });
+  }
+});
+</script>
+</body>
+</html>
